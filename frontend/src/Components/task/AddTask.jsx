@@ -1,0 +1,353 @@
+import { useState } from "react";
+import {
+  FiBell,
+  FiCalendar,
+  FiChevronDown,
+  FiClipboard,
+  FiLink,
+  FiList,
+  FiTrash2,
+} from "react-icons/fi";
+import {
+  FaBold,
+  FaItalic,
+  FaUnderline,
+} from "react-icons/fa";
+import { IoClose } from "react-icons/io5";
+import { useNavigate } from "react-router-dom";
+
+import { createTask } from "../../Service/taskService";
+import useUsers from "../../hooks/useUsers";
+
+import {
+  successToast,
+  errorToast,
+} from "../../utils/toast";
+
+const priorityStyles = {
+  Low: "bg-green-100 text-green-700 border-green-300",
+  Medium: "bg-yellow-100 text-yellow-700 border-yellow-300",
+  High: "bg-red-100 text-red-700 border-red-300",
+};
+
+const priorityDots = {
+  Low: "bg-green-500",
+  Medium: "bg-yellow-500",
+  High: "bg-red-500",
+};
+
+const AddTask = () => {
+  const navigate = useNavigate();
+  const { users = [] } = useUsers();
+
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
+    assignedTo: [],
+    priority: "Medium",
+    status: "In Progress",
+    dueDate: "",
+  });
+
+  const selectedUsers = formData.assignedTo
+    .map((id) => users.find((user) => user._id === id))
+    .filter(Boolean);
+
+  const availableUsers = users.filter(
+    (user) => !formData.assignedTo.includes(user._id)
+  );
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleAssignedUser = (e) => {
+    const userId = e.target.value;
+    if (!userId) return;
+
+    setFormData({
+      ...formData,
+      assignedTo: [...formData.assignedTo, userId],
+    });
+
+    e.target.value = "";
+  };
+
+  const removeAssignedUser = (userId) => {
+    setFormData({
+      ...formData,
+      assignedTo: formData.assignedTo.filter((id) => id !== userId),
+    });
+  };
+
+  const handlePriority = (priority) => {
+    setFormData((prev) => ({
+      ...prev,
+      priority,
+    }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!formData.assignedTo.length) {
+      errorToast("Please assign at least one user");
+      return;
+    }
+
+    try {
+      await createTask(formData);
+
+      successToast("Task Created Successfully");
+      navigate("/dashboard/tasks");
+    } catch (error) {
+      console.error(error);
+      errorToast("Failed To Create Task");
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-black/40 flex items-center justify-center p-3">
+      <div className="w-full max-w-5xl overflow-hidden rounded-lg bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+          <h2 className="text-base font-semibold text-gray-900">
+            <span className="text-blue-600">New</span> Task
+          </h2>
+
+          <button
+            type="button"
+            onClick={() => navigate("/dashboard/tasks")}
+            className="text-gray-500 transition hover:text-gray-900"
+            aria-label="Close"
+          >
+            <IoClose size={20} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="grid lg:grid-cols-[1fr_320px]">
+            <div className="space-y-5 px-6 py-5">
+              <div>
+                <label className="mb-2 block text-xs font-semibold text-gray-700">
+                  Task Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="title"
+                  placeholder="Enter task name..."
+                  value={formData.title}
+                  onChange={handleChange}
+                  maxLength={50}
+                  required
+                  className="h-11 w-full rounded-md border border-gray-300 px-4 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                />
+                <p className="mt-2 text-xs text-gray-500">
+                  {formData.title.length} / 50
+                </p>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-xs font-semibold text-gray-700">
+                  Description
+                </label>
+                <div className="overflow-hidden rounded-md border border-gray-300">
+                  <div className="flex h-10 items-center gap-1 border-b border-gray-200 bg-gray-50 px-3 text-gray-500">
+                    <button type="button" className="rounded p-1.5 hover:bg-white" aria-label="Bold">
+                      <FaBold size={11} />
+                    </button>
+                    <button type="button" className="rounded p-1.5 hover:bg-white" aria-label="Italic">
+                      <FaItalic size={11} />
+                    </button>
+                    <button type="button" className="rounded p-1.5 hover:bg-white" aria-label="Underline">
+                      <FaUnderline size={11} />
+                    </button>
+                    <button type="button" className="rounded p-1.5 hover:bg-white" aria-label="Bulleted list">
+                      <FiList size={15} />
+                    </button>
+                    <button type="button" className="rounded p-1.5 hover:bg-white" aria-label="Numbered list">
+                      <FiList size={15} />
+                    </button>
+                    <button type="button" className="rounded p-1.5 hover:bg-white" aria-label="Link">
+                      <FiLink size={14} />
+                    </button>
+                  </div>
+                  <textarea
+                    rows="5"
+                    name="description"
+                    placeholder="Describe the task details..."
+                    value={formData.description}
+                    onChange={handleChange}
+                    className="min-h-32 w-full resize-none px-4 py-3 text-sm outline-none placeholder:text-gray-400"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-xs font-semibold text-gray-700">
+                  Assigned To <span className="text-red-500">*</span>
+                </label>
+                <div className="flex min-h-11 items-center rounded-md border border-gray-300 px-2">
+                  <div className="flex flex-1 flex-wrap items-center gap-2 py-1">
+                    {selectedUsers.map((user) => (
+                      <span
+                        key={user._id}
+                        className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700"
+                      >
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-blue-200 text-[10px] uppercase text-blue-800">
+                          {user.firstName?.charAt(0)}
+                          {user.lastName?.charAt(0)}
+                        </span>
+                        {user.firstName} {user.lastName}
+                        <button
+                          type="button"
+                          onClick={() => removeAssignedUser(user._id)}
+                          className="text-blue-400 hover:text-blue-700"
+                          aria-label={`Remove ${user.firstName}`}
+                        >
+                          <IoClose size={13} />
+                        </button>
+                      </span>
+                    ))}
+
+                    <select
+                      onChange={handleAssignedUser}
+                      className="min-w-32 flex-1 border-0 bg-transparent px-2 py-1 text-sm text-gray-500 outline-none"
+                      defaultValue=""
+                    >
+                      <option value="">Search users...</option>
+                      {availableUsers.map((user) => (
+                        <option key={user._id} value={user._id}>
+                          {user.firstName} {user.lastName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <FiChevronDown className="shrink-0 text-gray-400" />
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-[180px_1fr]">
+                <div>
+                  <label className="mb-2 block text-xs font-semibold text-gray-700">
+                    Due Date
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="date"
+                      name="dueDate"
+                      value={formData.dueDate}
+                      onChange={handleChange}
+                      required
+                      className="h-11 w-full rounded-md border border-gray-300 px-4 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    />
+                    <FiCalendar className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-semibold text-gray-700">
+                    Priority
+                  </label>
+
+                  <div className="flex flex-wrap gap-3">
+                    {["Low", "Medium", "High"].map((priority) => (
+                      <button
+                        key={priority}
+                        type="button"
+                        onClick={() => handlePriority(priority)}
+                        className={`inline-flex items-center gap-2 h-11 px-4 rounded-md border text-sm font-medium transition-all duration-200 ${formData.priority === priority
+                          ? priorityStyles[priority]
+                          : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+                          }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full ${priorityDots[priority]
+                            }`}
+                        />
+                        {priority}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <aside className="space-y-5 border-t border-gray-200 bg-gray-50 px-6 py-5 lg:border-l lg:border-t-0">
+              <section>
+                <h3 className="mb-3 text-xs font-semibold text-gray-800">Status</h3>
+                <div className="rounded-md border border-gray-200 bg-white p-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-xs text-gray-600">Current Status</span>
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">
+                      {formData.status}
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <h3 className="mb-3 text-xs font-semibold text-gray-800">Details</h3>
+                <div className="space-y-3 rounded-md border border-gray-200 bg-white p-4 text-xs">
+                  <div className="flex justify-between gap-4">
+                    <span className="text-gray-500">Created</span>
+                    <span className="font-semibold text-gray-800">
+                      {new Date().toLocaleDateString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-gray-500">Created By</span>
+                    <span className="font-semibold text-gray-800">You</span>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-gray-500">Last Updated</span>
+                    <span className="font-semibold text-gray-800">Just now</span>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-gray-500">Project</span>
+                    <span className="font-semibold text-blue-600">Website Redesign</span>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <h3 className="mb-3 text-xs font-semibold text-gray-800">Quick Actions</h3>
+                <div className="space-y-3">
+                  <button type="button" className="flex h-11 w-full items-center gap-3 rounded-md border border-gray-200 bg-white px-4 text-sm text-gray-700">
+                    <FiClipboard className="text-gray-500" /> Duplicate Task
+                  </button>
+                  <button type="button" className="flex h-11 w-full items-center gap-3 rounded-md border border-gray-200 bg-white px-4 text-sm text-gray-700">
+                    <FiBell className="text-gray-500" /> Set Reminder
+                  </button>
+                  <button type="button" className="flex h-11 w-full items-center gap-3 rounded-md border border-red-200 bg-white px-4 text-sm text-red-500">
+                    <FiTrash2 /> Delete Task
+                  </button>
+                </div>
+              </section>
+            </aside>
+          </div>
+
+          <div className="flex items-center justify-end gap-4 border-t border-gray-200 bg-gray-50 px-6 py-4">
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard/tasks")}
+              className="h-10 px-4 text-sm font-medium text-gray-600 transition hover:text-gray-900"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="h-10 rounded-md bg-blue-600 px-6 text-sm font-semibold text-white transition hover:bg-blue-700"
+            >
+              Save Task
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default AddTask;
